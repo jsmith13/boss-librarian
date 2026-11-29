@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boss-librarian"
+version = "0.1.0"
+description = "Offline-first librarian with verified preset synchronization for BOSS DD-500 and RV-500"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["mido>=1.3,<2", "python-rtmidi>=1.5,<2"]
+
+[project.gui-scripts]
+boss-librarian = "boss_librarian.app:main"
+
+[tool.setuptools.packages.find]
+include = ["boss_librarian*"]
