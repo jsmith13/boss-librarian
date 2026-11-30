@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from decimal import Decimal, DecimalException
 
+from .protocol import DEVICES
+
 
 NOTES = (
     "16th", "8th triplet", "Dotted 16th", "8th", "Quarter triplet",
@@ -93,6 +95,8 @@ class Parameter:
 
 PARAMETERS = {
     "DD-500": (
+        Parameter("algorithm", "Algorithm", "Delay", 0x10, len(DEVICES["DD-500"].modes) - 1,
+                  choices=DEVICES["DD-500"].modes),
         Parameter("time", "Delay time", "Delay", 0x11, 10000, minimum=1, width=4, unit="ms"),
         Parameter("note", "Note division", "Delay", 0x1B, 12, choices=NOTES),
         Parameter("feedback", "Feedback", "Delay", 0x1C, 100),
@@ -111,6 +115,8 @@ PARAMETERS = {
         Parameter("carryover", "Carryover", "Mix / modulation", 0x22, 1, choices=("Off", "On")),
     ),
     "RV-500": (
+        Parameter("algorithm", "Algorithm", "Reverb", 0x10, len(DEVICES["RV-500"].modes) - 1,
+                  choices=DEVICES["RV-500"].modes),
         Parameter("reverb_time", "Reverb time", "Reverb", 0x11, 99, offset=-1, scale=10, unit="s",
                   modes=(0, 1, 2, 3, 4, 5, 8, 10, 11)),
         Parameter("pre_delay", "Pre-delay", "Reverb", 0x12, 200, width=2, unit="ms",

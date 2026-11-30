@@ -14,6 +14,47 @@ from boss_librarian.transfer import ApplyError, ApplyResult
 
 
 class AppTests(unittest.TestCase):
+    def test_algorithm_dropdown_updates_controls_and_commits_one_offline_edit(self):
+        cases = (
+            ("DD-500", 3, "Tera Echo", "filter_lfo_depth", "25", "tera_resonance", "50"),
+            ("RV-500", 0, "Early Reflections", "reverb_time", "2", "early_time", "0.7"),
+        )
+        for model, mode, algorithm, old_key, old_value, new_key, new_value in cases:
+            with self.subTest(model=model):
+                root, app, library, patches = self.make_app(model)
+                source = bytearray(patches[0])
+                source[16] = mode
+                library.patches = library.original = (bytes(source),) + patches[1:]
+                original = library.patches
+                with patch("tkinter.simpledialog.Dialog.wait_window"):
+                    editor = ParameterEditor(root, library, 0)
+                try:
+                    self.assertFalse(editor.widgets[old_key].instate(["disabled"]))
+                    self.assertTrue(editor.widgets[new_key].instate(["disabled"]))
+                    editor.variables[old_key].set(old_value)
+                    editor.variables["algorithm"].set(algorithm)
+                    self.assertTrue(editor.widgets[old_key].instate(["disabled"]))
+                    self.assertFalse(editor.widgets[new_key].instate(["disabled"]))
+                    self.assertEqual(library.patches, original)
+                    editor.variables[new_key].set(new_value)
+                    self.assertTrue(editor.validate())
+                    editor.apply()
+                    self.assertEqual(editor.result, {"algorithm": algorithm, new_key: new_value})
+                    app.tree.selection_set("0")
+                    with patch("boss_librarian.app.ParameterEditor", return_value=editor), patch(
+                        "mido.open_output",
+                    ) as midi_out:
+                        app.edit_parameters()
+                    self.assertEqual(app.tree.set("0", "mode"), algorithm)
+                    self.assertEqual(len(library._undo), 1)
+                    old_field = next(field for field in PARAMETERS[model] if field.key == old_key)
+                    self.assertEqual(old_field.read(library.patches[0]), old_field.read(original[0]))
+                    app.undo()
+                    self.assertEqual(library.patches, original)
+                    midi_out.assert_not_called()
+                finally:
+                    editor.cancel()
+
     def test_real_write_preview_renders_and_cancel_does_not_start_transfer(self):
         root, app, library, patches = self.make_app("RV-500")
         library.rename(2, "Hidden C")

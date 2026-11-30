@@ -13,14 +13,18 @@ BOSS editor before transferring data.
 From the project folder in PowerShell:
 
 ```powershell
-python -m pip install -e .
-python -m boss_librarian
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m boss_librarian
 ```
 
-You can also double-click `Start Boss Librarian.cmd`. To open a saved library:
+You can also double-click `Start Boss Librarian.cmd`. The launcher prefers the
+project's `.venv`, then `%USERPROFILE%\miniconda3`, then Python on PATH. This avoids
+using a different Python installation without the required MIDI dependencies.
+To open a saved library:
 
 ```powershell
-python -m boss_librarian --library '.\my-library.bosslib'
+& '.\Start Boss Librarian.cmd' --library '.\my-library.bosslib'
 ```
 
 ## Workflow
@@ -65,9 +69,10 @@ preset on the pedal after applying changes to hear it.
 physical slots, including hidden C slots; swaps exchange exactly two presets.
 Bank settings remain in their existing banks.
 
-The parameter editor includes sound settings, CONTROL, expression, and ASSIGN
-1-8. Algorithm selection stays unchanged; inapplicable controls are disabled
-and their stored values are preserved. CONTROL/ASSIGN endpoints use native
+The parameter editor includes algorithm selection, sound settings, CONTROL,
+expression, and ASSIGN 1-8. Changing the algorithm immediately updates which
+controls are enabled and keeps stored parameter values. Inapplicable controls
+are disabled and their stored values are preserved. CONTROL/ASSIGN endpoints use native
 target units, and pedal system preferences can override stored control settings.
 Bank/system settings and the temporary editing buffer are not written.
 Presets cannot be copied between the two models.
@@ -80,8 +85,8 @@ stored presets and 99 bank settings. This does not constitute exhaustive
 hardware testing of every parameter or bulk-transfer scenario.
 
 ```powershell
-python -m unittest discover -s tests -v
-python -m compileall -q boss_librarian tests
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m compileall -q boss_librarian tests
 ```
 
 The UI tests require a graphical desktop. Tests use simulated MIDI transports

@@ -18,13 +18,14 @@ class ParameterEditor(simpledialog.Dialog):
         self.widgets = {}
         self.labels = {}
         self.frames = {}
-        self.description = f"{slot_name(index)} - {library.name(index)} - {library.mode(index)}"
+        self.description = f"{slot_name(index)} - {library.name(index)}"
         super().__init__(parent, title=f"{self.device_name} - parameters")
 
     def body(self, master):
         ttk.Label(master, text=self.description, font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=6)
         ttk.Label(
-            master, text="Use Apply changes in the librarian to sync your edits with the pedal. Algorithm stays unchanged.",
+            master, text="Use Apply changes in the librarian to sync your edits with the pedal.\n"
+                         "Switching algorithms keeps stored parameter values.",
             wraplength=740,
         ).pack(anchor="w", pady=(0, 10))
         content = ttk.Frame(master)

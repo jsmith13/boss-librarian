@@ -17,6 +17,40 @@ def valid_patch(model):
 
 
 class ParameterTests(unittest.TestCase):
+    def test_algorithm_changes_preserve_other_bytes_and_support_undo_and_save(self):
+        for model, device in DEVICES.items():
+            with self.subTest(model=model):
+                original = valid_patch(model)
+                library = Library(model, (bytes(device.bank_size),) * 99, (original,) * 297, (original,) * 297)
+                library.edit_parameters(0, {"algorithm": device.modes[-1]})
+                expected = original[:16] + bytes((len(device.modes) - 1,)) + original[17:]
+                self.assertEqual(library.patches[0], expected)
+                self.assertEqual(library.mode(0), device.modes[-1])
+                self.assertEqual(library.patches[1:], library.original[1:])
+                library.undo()
+                self.assertEqual(library.patches, library.original)
+                library.redo()
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / "algorithm.bosslib"
+                    library.save(path)
+                    self.assertEqual(Library.load(path).patches[0], expected)
+                with self.assertRaises(ValueError):
+                    library.edit_parameters(0, {"algorithm": "Not an algorithm"})
+                self.assertEqual(library.patches[0], expected)
+
+    def test_algorithm_change_validates_newly_active_values_without_resetting_them(self):
+        patch = bytearray(valid_patch("DD-500"))
+        field = next(field for field in PARAMETERS["DD-500"] if field.key == "tera_resonance")
+        patch[field.address] = 101
+        original = bytes(patch)
+        with self.assertRaisesRegex(ValueError, "outside the documented range"):
+            update_patch("DD-500", original, {"algorithm": "Tera Echo"})
+        updated = update_patch("DD-500", original, {"tera_resonance": "50", "algorithm": "Tera Echo"})
+        self.assertEqual(updated[16], 1)
+        self.assertEqual(updated[field.address], 50)
+        with self.assertRaisesRegex(ValueError, "inactive"):
+            update_patch("DD-500", updated, {"algorithm": "Standard", "tera_resonance": "40"})
+
     def test_dd_nibbles_signed_tone_and_preservation(self):
         original = valid_patch("DD-500")
         updated = update_patch("DD-500", original, {
